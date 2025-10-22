@@ -1,0 +1,862 @@
+/* =========================================================================
+   SIDEBAR COLLAPSE/EXPAND FUNCTIONALITY
+   ========================================================================= */
+
+/* A helper class to hide non-essential elements during collapse */
+.hidden {
+    display: none;
+}
+
+/* 1. Define the layout change */
+.layout.sidebar-collapsed {
+    /* Sets the sidebar column width to 80px */
+    grid-template-columns: 80px 1fr; 
+}
+
+/* 2. Style the sidebar container when collapsed */
+.sidebar.sidebar-collapsed {
+    width: 80px;
+    padding: 15px 0; /* Adjust padding to center items vertically */
+    padding-left: 0; /* Clear padding-left from expanded state */
+    align-items: center; /* Center flex items horizontally */
+    transition: all 0.3s ease; /* Smooth transition for sidebar and its content */
+}
+
+/* Add transition to layout for smoothness */
+.layout {
+    transition: grid-template-columns 0.3s ease; 
+}
+
+/* 3. Logo visibility */
+.sidebar.sidebar-collapsed .full-logo {
+    display: none;
+}
+.sidebar.sidebar-collapsed .small-logo {
+    display: block !important;
+    max-width: 50px; /* Adjust size for the small logo */
+    margin: 0 auto;
+}
+.sidebar.sidebar-collapsed .sidebar-top-controls {
+    justify-content: center; /* Center logo when close button is gone */
+}
+
+/* 4. Hide Close Button in collapsed state (it's replaced by New Report action) */
+.sidebar.sidebar-collapsed .close-sidebar-btn {
+    display: none; 
+}
+
+/* 5. Style the New Report button for icon-only display */
+.sidebar.sidebar-collapsed .new-report-btn {
+    width: 50px; /* Small square button */
+    height: 50px;
+    padding: 0;
+    justify-content: center; /* Center content */
+    align-items: center;
+    margin: 15px 0;
+    background-color: rgba(255, 255, 255, 0.1); 
+    border-radius: 4px;
+}
+.sidebar.sidebar-collapsed .new-report-btn i {
+    margin-right: 0;
+}
+/* Hide the 'New Report' text (any element that is NOT the icon) */
+.sidebar.sidebar-collapsed .new-report-btn > *:not(i) {
+    display: none;
+}
+
+/* 6. Hide non-essential text/inputs/lists */
+.sidebar.sidebar-collapsed .generated-reports-title,
+.sidebar.collapsed .search-container, /* Hide the whole search container */
+.sidebar.sidebar-collapsed .analyst-info,
+.sidebar.sidebar-collapsed .report-list { 
+    display: none !important;
+}
+
+/* 7. Center Profile Icon */
+.analyst-profile-box {
+    transition: all 0.3s ease;
+}
+.sidebar.sidebar-collapsed .analyst-profile-box {
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid #fff; 
+    border-radius: 4px;
+}
+.sidebar.sidebar-collapsed .profile-icon {
+    width: 100%;
+    height: 100%;
+    margin-right: 0;
+    border-radius: 4px;
+}
+
+/* 8. Add initial hiding for the small logo in expanded state */
+.nisr-logo .small-logo {
+    display: none; 
+}
+
+/* --- (Rest of your existing CSS starts here) --- */
+/* ========== GLOBAL ========== */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f5f6fa;
+    color: #333;
+}
+
+h1, h2, h3 {
+    margin: 0;
+}
+
+h1 .title {
+    font-size: 22px;
+    color: #2d51a1;
+}
+
+/* ========== LAYOUT ========== */
+.layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    min-height: 100vh;
+    gap: 2px;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 330px; 
+    background-color:#2d51a1;
+    color: white;
+    padding: 15px;
+    padding-left: 25px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: width 0.3s ease, padding 0.3s ease;
+}
+
+/* --- Logo and Close Button --- */
+.sidebar-top-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.nisr-logo .logo-img {
+    max-width: 180px;
+    height: auto;
+    display: block;
+}
+
+.close-sidebar-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 30px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 5px;
+    transition: color 0.2s;
+}
+
+.close-sidebar-btn:hover {
+    color: #ccc;
+}
+
+/* --- New Report Button --- */
+.new-report-btn {
+    display: flex;
+    align-items: center;
+    background-color: transparent; 
+    color: white;
+    border: none;
+    padding: 12px 15px;
+    font-size: 16px;
+    font-weight: bold;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 5px;
+    margin-bottom: 25px;
+    transition: background-color 0.2s;
+}
+
+.new-report-btn i {
+    margin-right: 10px;
+    font-size: 18px;
+}
+
+/* --- Generated Reports Title --- */
+.generated-reports-title {
+    font-size: 18px;
+    font-weight: normal;
+    margin-bottom: 10px;
+}
+
+/* --- Search Box --- */
+.search-container {
+    position: relative;
+    margin-bottom: 15px;
+    background-color: transparent;
+    color: #fff;
+}
+
+.search-container i {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    color: #fff;
+    font-size: 14px;
+}
+
+#sidebarSearch {
+    width: 100%;
+    padding: 8px 10px 8px 35px;
+    border: 1px solid #fff;
+    border-radius: 5px;
+    background-color:transparent;
+    color: white;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.search-container input {
+    border: 9px solid #fff; 
+}
+.search-container input::placeholder {
+    color: #fff; 
+}
+
+.report-list {
+    list-style: none;
+    padding: 0;
+    padding-left: 10px; 
+    margin: 0; 
+    flex-grow: 1; 
+    overflow-y: auto; 
+}
+
+.report-item {
+    padding: 8px 5px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    background: transparent;
+    transition: background-color 0.2s;
+    font-size: 14px;
+}
+
+/* --- Analyst Profile Box --- */
+.analyst-profile-box {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    border: 1px solid #fff;
+}
+
+.profile-icon {
+    background-color: white;
+    color: #0b3164;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    margin-right: 15px;
+}
+
+.analyst-info strong {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: -6px; 
+}
+
+.analyst-info span {
+    font-size: 12px;
+    color: #ccc;
+}
+
+/* ========== MAIN CONTENT ========== */
+.content {
+    background: #fff;
+    padding: 20px 30px;
+}
+
+.org-header {
+    text-align: center;
+    padding: 10px 0 20px;
+    color:#2d51a1;
+}
+
+/* ========== FORM CONTROLS ========== */
+.controls {
+    margin-top: 20px;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+/* ========== CARDS ========== */
+.card {
+    background: #fff;
+    padding: 15px;
+    border-radius: 0px;
+}
+
+.card.actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    max-width: 400px;
+}
+
+.card.actions button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* Buttons */
+.primary-btn, .secondary-btn, .browse-btn {
+    padding: 10px 18px;
+    border-radius: 6px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    margin-right: 8px;
+    transition: background 0.2s;
+}
+
+.primary-btn {
+    background: #2d51a1;
+    color: white;
+}
+
+.primary-btn:hover {
+    background: #1e3c82;
+}
+
+.secondary-btn {
+    background: #f0f0f0;
+}
+
+.secondary-btn:hover {
+    background: #ccc;
+}
+
+.browse-btn {
+    background: #0091ea;
+    color: white;
+}
+
+.browse-btn:hover {
+    background: #0074b5;
+}
+
+#generate{
+    width:100%;
+    font-size: 18px;
+}
+
+#clear{
+    width:100%;
+    color:#2d51a1;
+    background-color: #fff;
+}
+
+/* ========== FORM ELEMENTS ========== */
+label {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 8px;
+}
+
+select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #2d51a1;
+    font-size: 16px;
+    color: #2d51a1;
+    height: 45px;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+select:disabled {
+    background-color: #eee;
+    color: #999;
+}
+
+/* ========== REPORT OUTPUT ========== */
+.report-output {
+    margin-top: 30px;
+    padding: 20px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+/* ========== MODAL ========== */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 2000;
+    padding-top: 100px; 
+    left: 0; 
+    top: 0;
+    width: 100%; 
+    height: 100%; 
+    overflow: auto; 
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background: #fff;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+    width: 80%;
+    max-width: 1000px;
+    animation: fadeIn 0.3s;
+}
+
+.modal-header, .modal-footer {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.modal-footer {
+    border-top: 1px solid #eee;
+    border-bottom: none;
+}
+
+.modal-header h2 {
+    margin: 0;
+}
+
+.modal-body {
+    padding: 20px 0;
+}
+
+.close {
+    float: right;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* ========== SIDEPANEL ========== */
+.sidepanel {
+    height: 100%;
+    width: 0;
+    position: fixed;
+    z-index: 3300;
+    top: 0;
+    left: 0;
+    background: #111;
+    overflow-x: hidden;
+    transition: 0.4s;
+    padding-top: 60px;
+}
+
+.sidepanel a {
+    padding: 10px 25px;
+    text-decoration: none;
+    font-size: 18px;
+    color: #ccc;
+    display: block;
+    transition: color 0.2s;
+}
+
+.sidepanel a:hover {
+    color: #fff;
+}
+
+.openbtn {
+    font-size: 18px;
+    cursor: pointer;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    background: #2d51a1;
+}
+
+.openbtn:hover {
+    background: #1e3c82;
+}
+
+/* ========== SELECT2 STYLING ========== */
+.select2-container--default .select2-selection--single {
+    height: 38px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 28px;
+}
+
+.select2-container--default .select2-selection--multiple {
+    min-height: 38px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    padding: 2px 8px;
+}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn {
+    from {opacity: 0; transform: scale(0.95);}
+    to {opacity: 1; transform: scale(1);}
+}
+
+/* ========================= MEDIA QUERIES - ALL SCREENS ========================= */
+
+/* Tablet Screens (max-width: 1024px) */
+@media (max-width: 1024px) {
+    #analysis-page { padding-top: 110px; }
+    .dropdown-container { flex-direction: column; gap: 12px; align-items: stretch; padding: 0 15px; }
+    .dropdown select { width: 100% !important; }
+    .browse-btn { width: 100%; font-size: 16px; padding: 10px; }
+    #reports-container p { width: 100% !important; padding: 0 10px; box-sizing: border-box; }
+    .modal-content { width: 90% !important; max-height: 90vh; }
+    .modal-body { padding: 10px; }
+    .openbtn { margin-left: 10px !important; margin-top: -150px; }
+    #sector-select, #indicator-select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Mobile Portrait (max-width: 768px) */
+@media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .controls-grid { grid-template-columns: 1fr; }
+    #analysis-page { padding-top: 100px; }
+    .dropdown-container { flex-direction: column; gap: 10px; padding: 0 10px; }
+    .dropdown select { width: 100% !important; font-size: 14px; }
+    .browse-btn { width: 100%; font-size: 14px; padding: 8px; }
+    #reports-container img { max-width: 100%; height: auto; }
+    .modal-content { width: 95% !important; max-height: 95vh; padding: 10px; }
+    .modal-body { padding: 8px; }
+    .openbtn { margin-top: -130px !important; margin-left: 10px !important; padding: 6px 12px; font-size: 16px; }
+    #sector-select, #indicator-select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidepanel a { font-size: 16px; padding: 8px 20px; }
+}
+
+/* Extra Large Screens (min-width: 1600px) */
+@media (min-width: 1600px) {
+
+    #analysis-page { 
+        padding-top: 140px; 
+        padding-left: 60px; 
+        padding-right: 60px; 
+    }
+    .dropdown-container { 
+        flex-direction: row; 
+        gap: 20px; 
+        align-items: center; 
+    }
+    .browse-btn { 
+        font-size: 20px; 
+        padding: 12px 18px; 
+    }
+    #sector-select, 
+    #indicator-select { 
+        font-size: 16px; 
+        padding: 10px 14px; 
+    }
+    .modal-content { 
+        width: 80%; 
+        max-width: 1200px; 
+    }
+}
+
+/* Small Devices / Extra Narrow Screens (max-width: 480px) */
+@media (max-width: 480px) {
+    .primary-btn, 
+    .secondary-btn, 
+    .browse-btn { 
+        font-size: 14px;
+        padding: 6px 12px; 
+        width: 100%; 
+    }
+}
+
+/* Survey Dropdown Enhancements (all screens) */
+.select-wrapper { 
+    width: 100%; 
+    max-width: 100%; 
+    box-sizing: border-box; 
+}
+.select-wrapper select { 
+    width: 100%; 
+    min-width: 0; 
+    padding: 8px 12px; 
+    font-size: 16px; 
+    border-radius: 6px; 
+    border: 1px solid #ccc; 
+    overflow: hidden; 
+    white-space: nowrap; 
+    text-overflow: ellipsis; }
+
+/* Modal & Report Container */
+#reports-container { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 15px; 
+    width: 100%; 
+}
+#reports-container table { 
+    width: 100%; 
+    border-collapse: collapse;
+}
+#reports-container th,
+#reports-container td { 
+    padding: 6px; 
+    font-size: 14px; 
+}
+#reports-container 
+.overflow-auto { 
+    overflow-x: auto; 
+    width: 100%; 
+}
+
+/* Buttons scaling */
+.primary-btn, 
+.secondary-btn, 
+.browse-btn { 
+    width: auto; 
+    min-width: 120px; 
+    font-size: 16px; 
+    padding: 8px 16px; 
+}
+
+
+ /* Make the top input bar fixed */
+    #top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 50;
+      background: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    #analysis-page {
+      padding-top: 120px;
+    }
+
+    #reports-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #reports-container img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+
+    #reports-container table,
+    #reports-container th,
+    #reports-container td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+
+    #reports-container th {
+      background-color: #f4f4f4;
+      font-weight: bold;
+    }
+
+    #reports-container table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    #reports-container .overflow-auto {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1;
+      padding-top: 50px;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.4);
+    }
+
+    .modal-content {
+      position: relative;
+      background-color: #fefefe;
+      margin: auto;
+      padding: 0;
+      border: 1px solid #888;
+      width: 80%;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2), 0 6px 20px rgba(0,0,0,0.19);
+      animation-name: animatetop;
+      animation-duration: 0.4s;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes animatetop {
+      from {top:-300px; opacity:0}
+      to {top:0; opacity:1}
+    }
+
+    .close {
+      color: white;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .close:hover,
+    .close:focus {
+      color: #000;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .modal-header {
+      padding: 2px 16px;
+      background-color: #2d51a1;
+      color: white;
+    }
+
+    .modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 2px 16px;
+      max-height: 70vh;
+    }
+
+    .modal-footer {
+      padding: 2px 16px;
+      background-color: #2d51a1;
+      color: white;
+    }
+
+    body {
+      font-family: Poppins, sans-serif;
+    }
+
+    .sidepanel {
+      width: 0;
+      position: fixed;
+      z-index: 1;
+      height: 100%;
+      top: 0;
+      left: 0;
+      background-color: #2d51a1;
+      overflow-x: hidden;
+      transition: 0.5s;
+      padding-top: 60px;
+    }
+
+    .sidepanel a {
+      padding: 8px 8px 8px 32px;
+      text-decoration: none;
+      font-size: 25px;
+      color: #ffffff;
+      display: block;
+      transition: 0.3s;
+    }
+
+    .sidepanel a:hover {
+      color: #f1f1f1;
+    }
+
+    .sidepanel .closebtn {
+      position: absolute;
+      top: 0;
+      right: 25px;
+      font-size: 36px;
+    }
+
+    .openbtn {
+      font-size: 20px;
+      cursor: pointer;
+      background-color: #111;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+    }
+
+    .openbtn:hover {
+      background-color:#444;
+    }
+
+    /* Responsive Enhancements */
+    @media (max-width: 768px) {
+      #analysis-page {
+        padding-top: 100px;
+      }
+
+      .dropdown-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+        padding: 0 10px;
+      }
+
+      .dropdown select {
+        width: 100% !important;
+      }
+
+      .browse-btn {
+        width: 100%;
+        font-size: 16px;
+        padding: 10px;
+      }
+
+      #reports-container p {
+        width: 100% !important;
+        padding: 0 10px;
+        box-sizing: border-box;
+      }
+
+      .modal-content {
+        width: 95% !important;
+        max-height: 95vh;
+      }
+
+      .openbtn {
+        margin-left: 10px !important;
+        margin-top: -160px;
+      }
+
+      .modal-body {
+        padding: 10px;
+      }
+    }
+
+/* ========================= END OF FILE ========================= */

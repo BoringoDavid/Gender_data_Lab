@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Indicator Search{% endblock %}
+
+{% block content %}
+<div id="analysis-page" style="margin-top: 80px; overflow: hidden;">  
+
+    <div class="all-indicators">
+        <!-- Left side: Sector buttons -->
+        {% comment %} <div class="indicator-sector">
+            {% for sector in sectors %}
+                <button class="sector-button" data-sector-id="{{ sector.id }}">{{ sector.name }}</button>
+            {% endfor %}
+        </div> {% endcomment %}
+        <div class="indicator-sector">
+            <button class="sector-button" data-sector-id="">All Sectors</button> <!-- NEW BUTTON -->
+            {% for sector in sectors %}
+                <button class="sector-button" data-sector-id="{{ sector.id }}">{{ sector.name }}</button>
+            {% endfor %}
+        </div>
+
+
+        <!-- Right side: Filter and Indicator List -->
+        <div class="indicator-list-container">
+
+            {% comment %} <!-- Survey Filter Dropdown -->
+            <div class="select-wrapper">
+                <select name="survey" id="survey">
+                    <option disabled selected>Filter indicators' sectors by Survey</option>
+                    {% for survey in surveys %}
+                        <option value="{{ survey.id }}">{{ survey.name }}</option>
+                    {% endfor %}
+                </select>
+            </div> {% endcomment %}
+
+            <!-- Text input for filtering indicators -->
+            <input 
+                type="text" 
+                id="indicator-filter-input" 
+                placeholder="Search indicators..." 
+                style="width: 100%; margin-bottom: 10px; padding: 5px;height:40px;border:none;"
+                
+            >
+
+            <!-- Indicator List Grid -->
+            <div class="indicator-list-grid">
+                {% for indicator in indicators %}
+                    <div class="indicator-list" data-sector-id="{{ indicator.sector.id }}" data-survey-id="{{ indicator.survey.id }}">
+                        {% comment %} <a href="#">{{ indicator.indicator_name }}</a> {% endcomment %}
+                    {% comment %} <div class="indicator-list" data-sector-id="{{ indicator.sector.id }}"> {% endcomment %}
+                        <a href="{% url 'indicator' indicator.id %}">{{ indicator.indicator_name }}</a>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('indicator-filter-input');
+        const indicators = document.querySelectorAll('.indicator-list');
+
+        searchInput.addEventListener('input', function () {
+            const searchTerm = this.value.toLowerCase().trim();
+
+            indicators.forEach(indicator => {
+                const text = indicator.textContent.toLowerCase();
+                indicator.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+    });
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    
+    // === Load indicators dynamically when a survey is selected ===
+    const sectorSelect = document.getElementById('sector-select');
+    if (sectorSelect) {
+        sectorSelect.addEventListener('change', function () {
+            const surveyId = this.value;
+            const indicatorSelect = document.getElementById('indicator-select');
+            const form = document.getElementById('survey-form');
+
+            indicatorSelect.innerHTML = '<option value="" disabled selected>Loading...</option>';
+
+            fetch(`/get-indicators/${surveyId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    indicatorSelect.innerHTML = '<option value="" disabled selected>Select Indicator</option>';
+                    data.indicators.forEach(indicator => {
+                        const option = document.createElement('option');
+                        option.value = indicator.name;
+                        option.textContent = indicator.name;
+                        indicatorSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    indicatorSelect.innerHTML = '<option value="" disabled selected>Error loading</option>';
+                    console.error('Error:', error);
+                });
+
+            if (surveyId) {
+                form.action = `/analyze_indicator/${surveyId}/`;
+            } else {
+                alert("Please select a survey first.");
+            }
+        });
+    }
+
+    // === Sector + Survey Filtering of Indicators ===
+    const sectorButtons = document.querySelectorAll('.sector-button');
+    const surveyFilterSelect = document.getElementById('survey');
+    const indicatorItems = document.querySelectorAll('.indicator-list');
+
+    let selectedSectorId = null;
+    let selectedSurveyId = '';
+
+    function filterIndicatorsByAll() {
+        const searchValue = document.getElementById('indicator-filter-input')?.value?.toLowerCase() || '';
+
+        indicatorItems.forEach(indicator => {
+            const sectorId = indicator.getAttribute('data-sector-id');
+            const surveyId = indicator.getAttribute('data-survey-id');
+            const name = indicator.textContent.toLowerCase();
+
+            const matchesSector = !selectedSectorId || sectorId === selectedSectorId;
+            const matchesSurvey = !selectedSurveyId || surveyId === selectedSurveyId;
+            const matchesSearch = !searchValue || name.includes(searchValue);
+
+            indicator.style.display = (matchesSector && matchesSurvey && matchesSearch) ? 'block' : 'none';
+        });
+    }
+
+    // Sector button filtering
+    sectorButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            selectedSectorId = button.getAttribute('data-sector-id');
+            filterIndicatorsByAll();
+        });
+    });
+
+    // Survey dropdown filtering
+    if (surveyFilterSelect) {
+        surveyFilterSelect.addEventListener('change', () => {
+            selectedSurveyId = surveyFilterSelect.value;
+            filterIndicatorsByAll();
+        });
+    }
+
+    // Live text search filtering
+    const searchInput = document.getElementById('indicator-filter-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', filterIndicatorsByAll);
+    }
+
+    // === Optional: Scroll to indicator if #indicator-search is used ===
+    if ($('#indicator-search').length) {
+        $('#indicator-search').on('change', function () {
+            const selectedText = $("#indicator-search option:selected").text();
+            const target = $('.indicator-list a').filter(function () {
+                return $(this).text().trim() === selectedText.trim();
+            }).closest('.indicator-list');
+
+            if (target.length) {
+                $('html, body').animate({
+                    scrollTop: target.offset().top - 100
+                }, 500);
+                target.css('background-color', '#e0f7fa');
+                setTimeout(() => target.css('background-color', ''), 2000);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

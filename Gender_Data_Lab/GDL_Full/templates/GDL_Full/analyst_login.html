@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- Main container for the login form, with top margin -->
+<div class="form-container" style="margin-top:80px;" >
+
+    <!-- Display error message if any -->
+    {% if error %}
+      <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <!-- Login form -->
+    <form method="POST">
+        {% csrf_token %}
+      
+        <h2> Analyst Portal Login</h2>
+        
+        <label for="identifier">Username or Email:</label>
+        <input type="text" name="identifier" required>
+
+        <label for="password">Password:</label>
+        <input type="password" name="password" required>
+
+        
+        <button type="submit">Login</button>
+    </form>
+</div>
+
+{% endblock %}
+

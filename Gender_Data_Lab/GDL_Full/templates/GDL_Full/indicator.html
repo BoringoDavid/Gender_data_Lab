@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Indicator{% endblock %}
+
+{% block content %}
+<style>
+    #main-contaier {
+        margin-top: 80px;
+        /* height: calc(100vh - 167px); */
+        display: grid;
+        grid-template-columns: 3fr 1fr;
+        gap: 20px;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .left-pane {
+        background-color: #f8f8f8;
+        padding: 15px;
+        border-radius: 8px;
+    }
+
+    .right-pane {
+        background-color: #f0f0f0;
+        padding: 0;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .tab-buttons {
+        display: flex;
+        border-bottom: 1px solid #ccc;
+    }
+
+    .tab-buttons button {
+        flex: 1;
+        padding: 10px;
+        background-color: #ddd;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .tab-buttons button.active {
+        background-color: #fff;
+        border-bottom: 2px solid #00aaff;
+    }
+
+    .tab-content {
+        display: none;
+        padding: 15px;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .left-view {
+        display: none;
+        height: 100%;
+    }
+
+    .left-view.active {
+        display: block;
+    }
+
+    #mapView {
+        width: 100%;
+        height: 100%;
+        background-color: #ddd;
+    }
+
+    canvas {
+        width: 100% !important;
+        height: 80% !important;
+    }
+    .custom-select {
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
+      transition: border-color 0.3s, box-shadow 0.3s;
+      width: 100%;
+      /* margin-left: 20px; */
+      margin-top: -40px;
+    }
+
+    .custom-select:focus {
+      border-color: #36a2eb;
+      box-shadow: 0 0 0 0.2rem rgba(54, 162, 235, 0.25);
+    }
+    .intrepretations{
+        margin-left: 20px;
+    }
+</style>
+
+<div id="main-contaier">
+    <!-- Left Panel -->
+    <div class="left-pane">
+        <!-- <h2>Indicator Detail</h2>
+        <p>Indicator ID: {{ indicator_id }}</p> -->
+        <!-- Views -->
+        <div class="left-panel">
+        {% for key, label in tabs.items %}
+            <div id="{{ key|lower }}View" class="left-view {% if forloop.first %}active{% endif %}">
+            {% if key|lower == "map" %}
+                <p>Map goes here (e.g., Leaflet or other map library).</p>
+            {% elif key|lower == "bar" %}
+                <canvas id="barChart"></canvas>
+            {% elif key|lower == "line" %}
+                <canvas id="lineChart"></canvas>
+            {% endif %}
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-pane">
+        <div class="tab-buttons">
+         
+             {% for key, label in tabs.items %}
+                <button class="tablink" data-tab="{{ key }}">{{ label }}</button>
+              {% endfor %}
+        </div>
+
+        {% for key, label in tabs.items %}
+            <div id="{{ key }}" class="tab-content">
+               <!-- <p>Options related to map view (e.g., province filters).</p> -->
+            </div>
+        {% endfor %}
+            <form id="filter-form" method="get" style="border: none; background-color: transparent; width: 70%; height: 10px;">
+                <select name="filter" id="filter-opt" class="custom-select">
+                    {% for key, flt in fliter.items %}
+                        <option value="{{ key }}" {% if key == selected_filter %}selected{% endif %}>{{ flt }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        
+            <div class="intrepretations">
+                {{intrepretations}}
+            </div>
+    </div>
+</div>
+{{ lfs_rate|json_script:"lfs-rate" }}
+<script>
+    const tabs = document.querySelectorAll(".tablink");
+    const contents = document.querySelectorAll(".tab-content");
+    const views = document.querySelectorAll(".left-view");
+
+    tabs.forEach(btn => {
+        btn.addEventListener("click", function () {
+            // Reset tabs
+            tabs.forEach(b => b.classList.remove("active"));
+            contents.forEach(c => c.classList.remove("active"));
+            views.forEach(v => v.classList.remove("active"));
+
+            // Activate selected tab
+            this.classList.add("active");
+            document.getElementById(this.dataset.tab).classList.add("active");
+
+            // Show corresponding view on the left
+            if (this.dataset.tab === "map") {
+                document.getElementById("mapView").classList.add("active");
+            } else if (this.dataset.tab === "bar") {
+                document.getElementById("barView").classList.add("active");
+            } else if (this.dataset.tab === "line") {
+                document.getElementById("lineView").classList.add("active");
+            }
+        });
+    });
+
+    // const ctxLine = document.getElementById("lineChart").getContext("2d");
+
+
+      // Get the JSON safely embedded from Django
+    const data = JSON.parse(document.getElementById('lfs-rate').textContent);
+
+    // Separate out labels and the other data series
+    const labels = data.labels;
+    const barTitle = data.title;
+    const lineTitle = data.title;
+    const datasetKeys = Object.keys(data).filter(key => key !== 'labels' && key !== 'title');
+
+const colorPalette = ['#000080', '#36A2EB', '#A89C29', '#543A14', '#4300FF', '#16610E', '#F97A00', '#3B3B1A', '#075B5E', '#143D60'];
+
+// / Use only as many colors as needed (first N from the palette)
+const requiredColors = colorPalette.slice(0, datasetKeys.length);
+
+// Build datasets using fixed colors
+const datasets = datasetKeys.map((key, index) => ({
+    label: key.replace(/_/g, ' '),
+    data: data[key],
+    backgroundColor: requiredColors[index],
+    borderColor: requiredColors[index],
+    fill: false,
+    tension: 0.4
+}));
+
+
+
+
+const ctx = document.getElementById('barChart').getContext('2d');
+const chartType = "bar"; // or "line", can also make this dynamic
+
+new Chart(ctx, {
+    type: chartType,
+    data: {
+        labels: labels,
+        datasets: datasets
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            title: {
+                display: true,
+                text: barTitle
+            },
+            datalabels: {
+                anchor: 'end',
+                align: 'top',
+                color: '#000',
+                font: {
+                    weight: 'bold'
+                },
+                formatter: function(value) {
+                    return value;
+                }
+            }
+        }
+    },
+    // plugins: [ChartDataLabels] // <<< activate the plugin
+ });
+
+
+
+
+    const ctxLine = document.getElementById('lineChart').getContext('2d');
+    const chartTypes = "line"; // or "line", can also make this dynamic
+    new Chart(ctxLine, {
+        type: chartTypes,
+        data: {
+        labels: labels,
+        datasets: datasets
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+            position: 'top',
+            labels: {
+                  usePointStyle: true,
+                  pointStyle: 'line' // optional: other options include 'circle', 'rect', etc.
+                }
+            },
+            title: {
+            display: true,
+            text: lineTitle
+            },
+        //     datalabels: {
+        //         anchor: 'center',
+        //         align: 'end',
+        //         offset: 3, // Pushes label slightly above bar
+        //         color: '#000',
+        //         font: {
+        //             // weight: 'bold'
+        //         },
+        //         formatter: function(value) {
+        //             return value + '%';
+        //         }
+        // }
+    }
+        },
+        // plugins: [ChartDataLabels] // <<< activate the plugin
+    });
+
+
+    // population structure pyramid
+    // ======================================= fliter =========================================
+      document.getElementById("filter-opt").addEventListener("change", function () {
+         document.getElementById("filter-form").submit();
+        });
+</script>
+
+
+
+{% endblock %}

@@ -1,0 +1,706 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+  .section {
+    margin-bottom: 2rem;
+    padding: 0 1rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .card {
+    background-color: #f3f4f6;
+    border: 1px solid #ccc;
+    padding: 1rem;
+    text-align: center;
+    font-weight: bold;
+    border-radius: 8px;
+    position: relative;
+    height: 350px;
+  }
+
+  canvas {
+    max-width: 100%;
+    height: 100% !important;
+  }
+
+  /* Stack cards on smaller screens */
+  @media (max-width: 768px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  #section-container {
+    margin-top: 80px;
+    /* height: calc(100vh - 167px); */
+  }
+</style>
+
+<div id="section-container">
+  <!-- Section 1 -->
+  <div class="section">
+    <div class="grid">
+      <div class="card">
+        <!-- <p>Distribution of employed population by economic activity, according to sex (in %)</p> -->
+        <canvas id="myChart"></canvas>
+      </div>
+      <div class="card">
+         <canvas id="empRatio"></canvas>
+      </div>
+      <div class="card">
+        <canvas id="formalChart"></canvas>
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2 -->
+  <div class="section">
+    <div class="grid">
+      <div class="card">
+        <canvas id="pyramidChart"></canvas>
+      </div>
+      <div class="card">
+        <canvas id="lineChart"></canvas>
+        
+      </div>
+      <div class="card">
+         <canvas id="hhHeads"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3 -->
+  <div class="section">
+    <div class="grid">
+      <div class="card">
+        <canvas id="lfsDistAgeSex"></canvas>
+      </div>
+      <div class="card">
+        <canvas id="lfsEduSex"></canvas>
+      </div>
+      <div class="card">
+        <canvas id="lfs1624"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inject JSON safely -->
+{{ chart_data|json_script:"chart-data" }}
+{{ formal_data|json_script:"formal-data" }}
+{{ emp_ratio|json_script:"emp-ratio" }}
+{{ pyramid_data|json_script:"pyramid-data" }}
+{{ females_males_data|json_script:"line-chart-data" }}
+<!-- householh heads hh_heads_data -->
+{{ hh_heads_data|json_script:"hh-heads" }}
+
+<!-- Distribution of the labour force participation rate by age groups and sex (in %) -->
+{{ lfs_dist_ag_sex|json_script:"lfs-dist-age-sex" }}
+
+<!--  # Distribution of the labour force participation rate by education attainment and sex (in %) -->
+{{ lfs_edu_sex|json_script:"lfs-edu-sex" }}
+
+<!-- Labour Force participation rate 16-24,by sex and by residence -->
+ {{ lfs_16_24|json_script:"lfs-16-24" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // ================= Distribution of employed population by economic activity, according to sex ================
+  const chartData = JSON.parse(document.getElementById('chart-data').textContent);
+
+  const ctx = document.getElementById('myChart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: chartData.labels,
+        datasets: [
+            {
+                label: 'Male',
+                data: chartData.male,
+                backgroundColor: 'navy'
+            },
+            {
+                label: 'Female',
+                data: chartData.female,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)'
+            }
+        ]
+    },
+    options: {
+        indexAxis: 'y', // horizontal orientation
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Distribution of employed population by economic activity, according to sex (in %)',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+            }
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// ============================ formal employeement ======================================
+
+const formalData = JSON.parse(document.getElementById('formal-data').textContent);
+
+  const formalcrt = document.getElementById('formalChart').getContext('2d');
+  const formalchartx = new Chart(formalcrt, {
+    type: 'bar',
+    data: {
+        labels: formalData.labels,
+        datasets: [
+            {
+                label: 'Male',
+                data: formalData.male,
+                backgroundColor: 'navy' //'rgba(54, 162, 235, 0.7)'
+            },
+            {
+                label: 'Female',
+                data: formalData.female,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)' //'rgba(255, 99, 132, 0.7)'
+            }
+        ]
+    },
+    options: {
+        // indexAxis: 'y', // horizontal orientation
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Employment rate in formal  by sex and by residence(%)',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+            }
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// ============================== employeement ration ===========================
+
+const empRatioData = JSON.parse(document.getElementById('emp-ratio').textContent);
+
+const empRationcrt = document.getElementById('empRatio').getContext('2d');
+const formalChart = new Chart(empRationcrt, {
+    type: 'line',
+    data: {
+        labels: empRatioData.labels,
+        datasets: [
+            {
+                label: 'Male',
+                data: empRatioData.male,
+                borderColor: 'navy',
+                backgroundColor: 'transparent',
+                tension: 0.3,
+                fill: false,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            },
+            {
+                label: 'Female',
+                data: empRatioData.female,
+                borderColor: 'rgba(54, 162, 235, 0.7)',
+                backgroundColor: 'transparent',
+                tension: 0.3,
+                fill: false,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Employment-to-Population Ratio Trend by Education and Sex (%)',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+            },
+            legend: {
+                position: 'top',
+                labels: {
+                  usePointStyle: true,
+                  pointStyle: 'line' // optional: other options include 'circle', 'rect', etc.
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// ====================== population Structure =============================================
+
+
+   const pyramidData = JSON.parse(document.getElementById('pyramid-data').textContent);
+  const popstructcrt = document.getElementById('pyramidChart').getContext('2d');
+
+  const data = {
+    labels: pyramidData.labels,
+    datasets: [
+      {
+        label: 'Male',
+        data: pyramidData.male.map(value => -value),  // Negative for left side
+        backgroundColor: 'navy',
+      },
+      {
+        label: 'Female',
+        data: pyramidData.female,  // Positive for right side
+        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+      }
+    ]
+  };
+
+  const pyramidChart = new Chart(popstructcrt, {
+    type: 'bar',
+    data: data,
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Population Pyramid by sex and five-year age group',
+          font: {
+            size: 16,
+            weight: 'bold'
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              const label = context.dataset.label || '';
+              const value = Math.abs(context.raw);
+              return `${label}: ${value}%`;
+            }
+          }
+        },
+        legend: {
+          position: 'bottom'
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          ticks: {
+            callback: value => Math.abs(value)  // Show positive numbers
+          },
+          grid: { display: false }
+        },
+        y: {
+          stacked: true,
+          reverse: true,  // Flip y-axis so youngest is on top
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+// =========================================== female per 100 males =======================
+const lineData = JSON.parse(document.getElementById('line-chart-data').textContent);
+
+  const femaleMalecrtx = document.getElementById('lineChart').getContext('2d');
+
+  new Chart(femaleMalecrtx, {
+    type: 'line',
+    data: {
+      labels: lineData.labels,
+      datasets: [
+        {
+          label: 'Kigali City',
+          data: lineData.kigali,
+          borderColor: 'rgba(255, 99, 132, 1)',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          fill: false,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          
+        },
+        {
+          label: 'Southern Province',
+          data: lineData.southern,
+          borderColor: 'rgba(54, 162, 235, 1)',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          fill: false,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        },
+        {
+          label: 'Western Province',
+          data: lineData.western,
+          borderColor: 'rgba(255, 206, 86, 1)',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          fill: false,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        },
+        {
+          label: 'Northern Province',
+          data: lineData.northern,
+          borderColor: 'rgba(75, 192, 192, 1)',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          fill: false,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        },
+        {
+          label: 'Eastern Province',
+          data: lineData.eastern,
+          borderColor: 'rgba(0, 0, 0, 1)',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          fill: false,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }
+        
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Number of females per 100 males, by province and age group',
+          font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+        },
+         legend: {
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'line' // optional: other options include 'circle', 'rect', etc.
+            }
+         }
+      },
+       scales: {
+            x: {
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+  });
+
+  // ======================================== household Heads ===============================
+ const rawData = JSON.parse(document.getElementById('hh-heads').textContent);
+  const hhHeadctx = document.getElementById('hhHeads').getContext('2d');
+
+  new Chart(hhHeadctx, {
+    type: 'bar',
+    data: {
+      labels: rawData.labels,
+      datasets: [
+        { label: 'Male-headed', data: rawData.male_head, backgroundColor: 'navy' },
+        { label: 'Female-headed', data: rawData.female_head, backgroundColor: 'rgba(54, 162, 235, 0.7)' },
+        { label: 'De facto Female-headed', data: rawData.defacto, backgroundColor: 'rgba(54, 162, 235, 0.4)' }
+      ]
+    },
+    options: {
+      indexAxis: 'y', // horizontal orientation
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        title: {
+          display: true,
+          text: 'Sex of the household heads by province',
+          font: {
+            size: 16,
+            weight: 'bold'
+          }
+        },
+        tooltip: {
+          enabled: true
+        }
+      },
+      interaction: {
+        mode: 'nearest',
+        intersect: false
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { display: false }, beginAtZero: true }
+      }
+    }
+  });
+  
+  // Distribution of the labour force participation rate by age groups and sex (in %)
+
+  const lfsDisrAge = JSON.parse(document.getElementById('lfs-dist-age-sex').textContent);
+
+  const lfsDistAgecrt = document.getElementById('lfsDistAgeSex').getContext('2d');
+  const lfsDistAgeChart = new Chart(lfsDistAgecrt, {
+      type: 'line',
+      data: {
+          labels: lfsDisrAge.labels,
+          datasets: [
+              {
+                  label: 'Male',
+                  data: lfsDisrAge.male,
+                  borderColor: 'navy',
+                  backgroundColor: 'transparent',
+                  tension: 0.3,
+                  fill: false,
+                  pointRadius: 4,
+                  pointHoverRadius: 6
+              },
+              {
+                  label: 'Female',
+                  data: lfsDisrAge.female,
+                  borderColor: 'rgba(54, 162, 235, 0.7)',
+                  backgroundColor: 'transparent',
+                  tension: 0.3,
+                  fill: false,
+                  pointRadius: 4,
+                  pointHoverRadius: 6
+              }
+          ]
+      },
+      options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+              title: {
+                  display: true,
+                  text: 'Distribution of the labour force participation rate by age groups and sex (in %)',
+                  font: {
+                      size: 16,
+                      weight: 'bold'
+                  },
+                  padding: {
+                      top: 10,
+                      bottom: 20
+                  }
+              },
+              legend: {
+                  position: 'top',
+                  labels: {
+                    usePointStyle: true,
+                    pointStyle: 'line' // optional: other options include 'circle', 'rect', etc.
+                  }
+              }
+          },
+          scales: {
+              x: {
+                  grid: {
+                      display: false
+                  }
+              },
+              y: {
+                  beginAtZero: true,
+                  grid: {
+                      display: false
+                  }
+              }
+          }
+      }
+  });
+
+  // Distribution of the labour force participation rate by education attainment and sex (in %)
+
+  const lfs_edu_sex = JSON.parse(document.getElementById('lfs-edu-sex').textContent);
+
+  const lfsEduSexcrt = document.getElementById('lfsEduSex').getContext('2d');
+  const lfsEduSexchartx = new Chart(lfsEduSexcrt, {
+    type: 'bar',
+    data: {
+        labels: lfs_edu_sex.labels,
+        datasets: [
+            {
+                label: 'male',
+                data: lfs_edu_sex.male,
+                backgroundColor: 'navy'
+            },
+            {
+                label: 'female',
+                data: lfs_edu_sex.female,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)'
+            },
+            
+        ]
+    },
+    options: {
+        // indexAxis: 'y', // horizontal orientation
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Distribution of the labour force participation rate by education attainment and sex (in %)',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+            }
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+ });
+
+  // Labour Force participation rate 16-24,by sex and by residence ['Province', 'Male', 'Female']
+  const lfs1624 = JSON.parse(document.getElementById('lfs-16-24').textContent);
+
+  const lfs1624crt = document.getElementById('lfs1624').getContext('2d');
+  const lfs1624chartx = new Chart(lfs1624crt, {
+    type: 'bar',
+    data: {
+        labels: lfs1624.labels,
+        datasets: [
+            {
+                label: 'male',
+                data: lfs1624.male,
+                backgroundColor: 'navy'
+            },
+            {
+                label: 'female',
+                data: lfs1624.female,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)'
+            },
+            
+        ]
+    },
+    options: {
+        // indexAxis: 'y', // horizontal orientation
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Labour Force participation rate 16-24,by sex and by residence',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                },
+                padding: {
+                    top: 10,
+                    bottom: 20
+                }
+            }
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+  });
+    
+  </script>
+
+
+
+
+
+{% endblock %}

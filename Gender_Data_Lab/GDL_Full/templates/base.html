@@ -1,0 +1,152 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- =========================================================
+         META & BASIC PAGE CONFIGURATION
+         ========================================================= -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Dynamic Page Title -->
+    <title>{% block title %}Gender Data Lab{% endblock %}</title>
+
+    <!-- SEO Meta Description & Keywords -->
+    <meta name="description" content="{% block meta_description %}Explore gender statistics, dashboards, and data analytics from the National Institute of Statistics of Rwanda.{% endblock %}">
+    <meta name="keywords" content="{% block meta_keywords %}Gender data, Rwanda statistics, NISR, gender equality, SDG indicators{% endblock %}">
+
+    <!-- Author Information -->
+    <meta name="author" content="National Institute of Statistics of Rwanda (NISR)">
+
+    <!-- =========================================================
+         FAVICON
+         ========================================================= -->
+    <link rel="icon" href="{% static 'images/small_logo.png' %}" type="image/png">
+
+    <!-- =========================================================
+         EXTERNAL LIBRARIES & STYLESHEETS
+         ========================================================= -->
+    <!-- Typed.js (typing animation effect) -->
+    <script src="https://unpkg.com/typed.js@2.1.0/dist/typed.umd.js"></script>
+
+    <!-- Select2 (enhanced select dropdowns) -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> <!-- jQuery (required by Select2) -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <!-- =========================================================
+         PROJECT STYLESHEETS
+         ========================================================= -->
+    <link rel="stylesheet" href="{% static 'css/index.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ai_analytics.css' %}">
+    <link rel="stylesheet" href="{% static 'css/indicator_search.css' %}">
+    <link rel="stylesheet" href="{% static 'css/instruction.css' %}">
+    <link rel="stylesheet" href="{% static 'css/analyst_login.css' %}">
+    <link rel="stylesheet" href="{% static 'css/contact_us.css' %}">
+
+    <!-- =========================================================
+         ICONS & FONTS
+         ========================================================= -->
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- =========================================================
+         PLOTTING / VISUALIZATION LIBRARIES
+         ========================================================= -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+    <!-- =========================================================
+         PROJECT SCRIPTS
+         ========================================================= -->
+    <script src="{% static 'js/ai_analytics.js' %}"></script>
+    <script src="{% static 'js/base.js' %}"></script>
+    <script src="{% static 'js/indicator_search.js' %}"></script>
+    <script src="{% static 'js/index.js' %}"></script>
+    <script src="{% static 'js/instruction.js' %}"></script>
+
+    <!-- Page-specific JS block (for extending templates) -->
+    {% block extra_js %}{% endblock %}
+</head>
+
+<body>
+    <!-- =========================================================
+         NAVIGATION BAR
+         ========================================================= -->
+    <div class="nav_container">
+        <nav class="navbar">
+            <!-- Left section: Logo -->
+            <div class="nav-left">
+                <a href="{% url 'index' %}">
+                    <img src="{% static 'images/NISR_LOGO.png' %}" alt="NISR Logo" class="logo">
+                </a>
+            </div>
+
+            <!-- Mobile hamburger menu -->
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+            <!-- Center navigation links -->
+            <div class="nav-center" id="nav-center">
+                <a href="{% url 'index' %}">Home</a>
+                <div class="dropdown">
+                    <a href="#" class="dropbtn">Indicators</a>
+                    <div class="dropdown-content">
+                        <a href="{% url 'Visualisation' %}">Dashboard</a>
+                        <a href="{% url 'indicator_search' %}">Indicators</a>
+                    </div>
+                </div>
+                <a href="{% url 'ai_analytics' %}">Ask Me</a>
+                <a href="{% url 'contact_us' %}">Contact Us</a>
+                <a href="{% url 'custom_login' %}" id="btn">Login</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- =========================================================
+         MAIN PAGE CONTENT AREA
+         ========================================================= -->
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- =========================================================
+         FOOTER SECTION
+         ========================================================= -->
+    {% block footer %}
+    <footer class="footer">
+        <p>&copy; <span id="year"></span> National Institute of Statistics of Rwanda. All rights reserved.</p>
+        <script>
+            // Dynamically update footer year
+            document.getElementById("year").textContent = new Date().getFullYear();
+        </script>
+    </footer>
+    {% endblock %}
+
+    <!-- =========================================================
+         INTERACTIVE BEHAVIOR SCRIPTS
+         ========================================================= -->
+    <script>
+        // === Mobile Menu Toggle ===
+        const hamburger = document.getElementById('hamburger');
+        const navCenter = document.getElementById('nav-center');
+        hamburger.addEventListener('click', () => {
+            navCenter.classList.toggle('active');
+        });
+
+        // === Scroll effect for subtle body animations ===
+        let scrollTimer;
+        window.addEventListener('scroll', () => {
+            document.body.classList.add('show-scroll');
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => {
+                document.body.classList.remove('show-scroll');
+            }, 800);
+        });
+    </script>
+</body>
+</html>

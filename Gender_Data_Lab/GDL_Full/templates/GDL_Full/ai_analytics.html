@@ -1,0 +1,418 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Analytics{% endblock %}
+
+{% block meta_description %}Specific description for this page{% endblock %}
+{% block meta_keywords %}targeted, keywords, here{% endblock %}
+
+
+{% block content %}
+<div class="bg-white rounded-xl shadow-md w-full max-w-4xl p-6 flex flex-col gap-4 h-[90vh]" style="margin-top: 70px; margin-left: auto; margin-right: auto;">
+
+    <!-- Chat Display: container for all chat messages -->
+    <div id="chat-display" class="flex-1 overflow-y-auto flex flex-col gap-4 pr-2"></div>
+
+    <!-- Input Section: textarea for user message and send button -->
+    <div class="relative w-full flex-shrink-0">
+        <textarea id="user-input" rows="2" placeholder="Ask something..."
+            class="w-full border rounded-2xl px-4 py-2 pr-14 resize-none overflow-y-auto min-h-[40px] max-h-[150px] focus:outline-none"
+            oninput="autoGrow(this)" onkeydown="handleKey(event)"></textarea>
+
+        <!-- Send button with icon -->
+        <button onclick="sendMessage()" title="Send"
+            class="absolute bottom-2 right-5 text-white rounded-full w-8 h-8 flex items-center justify-center hover:opacity-90 shadow" style="background-color: #2D51A1;">
+            <iconify-icon icon="mdi:send" width="20" style="color: white;"></iconify-icon>
+        </button>
+    </div>
+
+    <!-- Disclaimer below chat -->
+    <div class="text-xs text-gray-500 text-center mt-0.5">
+        GDL Chatbot can make mistakes. Check important information on
+        <a href="https://www.statistics.gov.rw" target="_blank" class="no-underline hover:opacity-80" style="color: #2D51A1;">NISR</a>.
+    </div>
+</div>
+
+<style>
+    /* Typing indicator styling */
+    .typing-indicator {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;                    
+        height: 24px;
+        padding: 0 10px;
+        background-color: rgba(224, 222, 222, 0);
+        border-radius: 20px;
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    /* Markdown styling for AI responses */
+    .ai h1, .ai h2, .ai h3 { font-weight: bold; margin: 0.5em 0; }
+    .ai p { margin: 0.5em 0; }
+    .ai ul, .ai ol { padding-left: 1.5em; margin: 0.5em 0; }
+    .ai ul { list-style-type: disc; }
+    .ai ol { list-style-type: decimal; }
+    .ai li { margin-bottom: 0.25em; }
+    .ai strong { font-weight: bold; }
+    .ai em { font-style: italic; }
+    .ai a { color: #2563eb; text-decoration: underline; }
+
+    /* Table styling inside AI messages */
+    .ai table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 1em 0;
+        font-size: 0.95rem;
+    }
+
+    .ai th, .ai td {
+        border: 1px solid #ccc;
+        padding: 8px 12px;
+        text-align: left;
+    }
+
+    .ai th {
+        background-color: #f3f4f6;
+        color: #111827;
+        font-weight: bold;
+    }
+
+    .ai tr:nth-child(even) {
+        background-color: #f9fafb;
+    }
+
+    /* Feedback popup textarea */
+    .feedback-popup textarea {
+        font-size: 0.9rem;
+        resize: none;
+    }
+
+    /* User bubble styling */
+    .user-bubble {
+        font-size: 1.1rem;
+    }
+
+</style>
+
+<script>
+    // Function to show error message with retry button
+    function showErrorMessage(originalMsg, message) {
+        const chatBox = document.getElementById("chat-display");
+
+        const errorWrap = document.createElement("div");
+        errorWrap.className = "self-start bg-red-100 text-red-800 px-4 py-2 rounded-2xl inline-block";
+
+        errorWrap.innerHTML = `
+            <div>${message}</div>
+            <button class="mt-2 text-sm underline" onclick="retryMessage('${originalMsg}')">
+                Retry
+            </button>
+        `;
+
+        chatBox.appendChild(errorWrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Retry function: re-inserts message into textarea and resends
+    function retryMessage(message) {
+        document.getElementById("user-input").value = message;
+        sendMessage();
+    }
+
+    // Auto-grow textarea dynamically
+    function autoGrow(el) {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+
+    // Handle Enter (send) and Shift+Enter (new line)
+    function handleKey(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    }
+
+    // Main function to send message and handle AI response
+    async function sendMessage() {
+        const input = document.getElementById("user-input");
+        const chatBox = document.getElementById("chat-display");
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        // Remove intro message if exists
+        const intro = document.getElementById("intro-message");
+        if (intro) intro.remove();
+
+        // Create user bubble
+        const userWrap = document.createElement("div");
+        userWrap.className = "self-end text-right";
+
+        const userBubble = document.createElement("div");
+        userBubble.className = "user-bubble bg-blue-500 text-white px-4 py-2 rounded-2xl inline-block text-left";
+        userBubble.innerHTML = `<pre style="white-space: pre-wrap;">${msg}</pre>`;
+
+        userWrap.appendChild(userBubble);
+        chatBox.appendChild(userWrap);
+
+        input.value = "";
+        input.style.height = "auto";
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Typing indicator with staged messages
+        const typingWrap = document.createElement("div");
+        typingWrap.className = "self-start";
+        typingWrap.id = "loading-indicator";
+
+        const typingBubble = document.createElement("div");
+        typingBubble.className = "typing-indicator";
+        typingBubble.textContent = "Thinking";
+        typingWrap.appendChild(typingBubble);
+        chatBox.appendChild(typingWrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        let stages = [
+            { message: "Thinking", time: 20 },
+            { message: "Checking in reports", time: 30 },
+            { message: "Formulating the best answer", time: Infinity }
+        ];
+        let stageIndex = 0;
+        let dotCount = 0;
+        const maxDots = 3;
+        const startTime = Date.now();
+
+        const dotInterval = setInterval(() => {
+            dotCount = (dotCount + 1) % (maxDots + 1);
+            typingBubble.textContent = stages[stageIndex].message + '.'.repeat(dotCount);
+        }, 350);
+
+        const stageInterval = setInterval(() => {
+            const elapsed = (Date.now() - startTime) / 1000;
+            while (stageIndex < stages.length - 1 && elapsed > stages[stageIndex].time) {
+                stageIndex++;
+            }
+        }, 500);
+
+        // Fetch response from backend
+        const res = await fetch("/chat/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg })
+        });
+
+        let data;
+        try {
+            data = await res.json();
+        } catch (err) {
+            data = { error: "Server returned invalid response" };
+        }
+
+        // Remove typing indicator
+        clearInterval(dotInterval);
+        clearInterval(stageInterval);
+        const oldTyping = document.getElementById("loading-indicator");
+        if (oldTyping) oldTyping.remove();
+
+        // Show error if backend failed
+        if (data.error) {
+            showErrorMessage(msg, data.error);
+            return;
+        }
+
+        // AI bubble creation
+        const aiWrap = document.createElement("div");
+        aiWrap.className = "self-start flex flex-col items-start gap-1";
+
+        const aiBubble = document.createElement("div");
+        aiBubble.className = "ai px-4 py-2 rounded-2xl inline-block";
+        aiBubble.innerHTML = marked.parse(data.reply);
+        aiWrap.appendChild(aiBubble);
+
+        // Feedback popup for dislikes
+        function createDislikePopup() {
+            const existingPopup = aiWrap.querySelector(".feedback-popup");
+            if (existingPopup) existingPopup.remove();
+
+            const popup = document.createElement("div");
+            popup.className = "feedback-popup bg-gray-100 rounded-xl p-4 mt-2 w-full relative shadow-md border border-gray-300";
+
+            // Header with close button
+            popup.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <div>
+                        <p class="font-semibold text-gray-700">What went wrong?</p>
+                        <p class="text-sm text-gray-500">Please tell us what didn’t work well so we can improve.</p>
+                    </div>
+                    <button class="text-gray-500 hover:text-gray-700" title="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `;
+            const closeBtn = popup.querySelector("button");
+            closeBtn.onclick = () => popup.remove();
+
+            // Feedback options
+            const options = [
+                "Answer is not factually correct",
+                "Did not follow my instructions",
+                "Response was unclear or confusing",
+                "Biased / Offensive / unsafe answer",
+                "Problem with language or communication",
+                "Other"
+            ];
+
+            options.forEach(opt => {
+                const div = document.createElement("div");
+                div.className = "bg-white border rounded-lg px-3 py-2 my-1 cursor-pointer hover:bg-gray-50";
+                div.textContent = opt;
+
+                div.onclick = () => {
+                    const isSelected = div.classList.toggle("selected-option");
+                    div.classList.toggle("bg-blue-200", isSelected);
+                    div.classList.toggle("hover:bg-blue-100", isSelected);
+                    div.classList.toggle("hover:bg-gray-50", !isSelected);
+
+                    if (opt === "Other" && isSelected) feedbackBox.classList.remove("hidden");
+                    if (opt === "Other" && !isSelected && feedbackBox.value.trim() === "") feedbackBox.classList.add("hidden");
+                };
+
+                popup.appendChild(div);
+            });
+
+            // Textarea for additional comments
+            const feedbackBox = document.createElement("textarea");
+            feedbackBox.placeholder = "Provide additional feedback...";
+            feedbackBox.className = "w-full border rounded-lg px-3 py-2 mt-3 focus:outline-none hidden";
+            popup.appendChild(feedbackBox);
+
+            // Submit button
+            const submitBtn = document.createElement("button");
+            submitBtn.textContent = "Submit Feedback";
+            submitBtn.className = "bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg px-4 py-2 mt-3 float-right";
+            popup.appendChild(submitBtn);
+
+            submitBtn.onclick = () => {
+                try {
+                    const selected = Array.from(popup.querySelectorAll(".selected-option")).map(d => d.textContent);
+                    const comment = feedbackBox.value.trim();
+                    if (!localStorage.getItem("chat_session_id")) localStorage.setItem("chat_session_id", crypto.randomUUID());
+
+                    fetch("/chatusefeedback/", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            session_id: localStorage.getItem("chat_session_id"),
+                            rating_type: "dislike",
+                            feedback: selected,
+                            comment: comment,
+                            ai_message_text: aiBubble.innerText,
+                        }),
+                    }).then(res => res.json())
+                    .then(data => { console.log("Feedback saved:", data); popup.remove(); showTemporaryMessage("Thank you for your feedback!"); })
+                    .catch(err => { console.error("Error submitting feedback:", err); showTemporaryMessage("There was a problem saving your feedback.", true); });
+
+                } catch (err) {
+                    console.error("Feedback error:", err);
+                    showTemporaryMessage("An error occurred while submitting your feedback.", true);
+                }
+            };
+
+            // Helper to show temporary message
+            function showTemporaryMessage(message, isError = false) {
+                const msg = document.createElement("div");
+                msg.textContent = message;
+                msg.style.position = "fixed";
+                msg.style.bottom = "20px";
+                msg.style.left = "50%";
+                msg.style.transform = "translateX(-50%)";
+                msg.style.background = isError ? "#f44336" : "#4CAF50";
+                msg.style.color = "white";
+                msg.style.padding = "10px 20px";
+                msg.style.borderRadius = "8px";
+                msg.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
+                msg.style.fontSize = "14px";
+                msg.style.opacity = "0";
+                msg.style.transition = "opacity 0.7s ease";
+                document.body.appendChild(msg);
+                requestAnimationFrame(() => { msg.style.opacity = "1"; });
+                setTimeout(() => { msg.style.opacity = "0"; setTimeout(() => msg.remove(), 400); }, 2000);
+            }
+
+            aiWrap.appendChild(popup);
+        }
+
+        // Meta row: Copy + Like/Dislike
+        const metaRow = document.createElement("div");
+        metaRow.className = "flex gap-2 w-full text-xs text-gray-800 mt-1 items-center";
+
+        // Copy button
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "flex items-center gap-1 text-black hover:underline text-xs";
+        const iconSpan = document.createElement("i"); iconSpan.className = "fa-regular fa-copy";
+        const labelSpan = document.createElement("span"); labelSpan.textContent = "Copy";
+        copyBtn.appendChild(iconSpan); copyBtn.appendChild(labelSpan);
+        copyBtn.onclick = () => { navigator.clipboard.writeText(data.reply); iconSpan.className = "fa-solid fa-check"; labelSpan.textContent = "Copied!"; setTimeout(() => { iconSpan.className = "fa-regular fa-copy"; labelSpan.textContent = "Copy"; }, 2000); };
+
+        // Like/Dislike buttons
+        const likeBtn = document.createElement("button"); likeBtn.className = "p-1 rounded-full border text-gray-600"; likeBtn.innerHTML = '<i class="fa-regular fa-thumbs-up"></i>';
+        const dislikeBtn = document.createElement("button"); dislikeBtn.className = "p-1 rounded-full border text-gray-600"; dislikeBtn.innerHTML = '<i class="fa-regular fa-thumbs-down"></i>';
+
+        // Feedback handling
+        function handleFeedback(ratingType) {
+            if (!localStorage.getItem("chat_session_id")) localStorage.setItem("chat_session_id", crypto.randomUUID());
+            fetch("/chatusefeedback/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: localStorage.getItem("chat_session_id"), rating_type: ratingType, feedback: [], comment: "", ai_message_text: aiBubble.innerText })
+            }).then(res => res.json()).then(data => { console.log(ratingType ? `${ratingType} recorded` : "Feedback deleted", data); }).catch(err => console.error("Error updating feedback:", err));
+        }
+
+        // Like button logic
+        likeBtn.onclick = () => {
+            const popup = aiWrap.querySelector(".feedback-popup"); if (popup) popup.remove();
+            const isActive = likeBtn.classList.toggle("bg-blue-500");
+            likeBtn.querySelector("i").className = isActive ? "fa-solid fa-thumbs-up text-white" : "fa-regular fa-thumbs-up text-gray-600";
+            if (isActive) { dislikeBtn.classList.remove("bg-red-500"); dislikeBtn.querySelector("i").className = "fa-regular fa-thumbs-down text-gray-600"; handleFeedback("like"); } else handleFeedback(null);
+        };
+
+        // Dislike button logic
+        dislikeBtn.onclick = () => {
+            const isActive = dislikeBtn.classList.toggle("bg-red-500");
+            dislikeBtn.querySelector("i").className = isActive ? "fa-solid fa-thumbs-down text-white" : "fa-regular fa-thumbs-down text-gray-600";
+            if (isActive) { likeBtn.classList.remove("bg-blue-500"); likeBtn.querySelector("i").className = "fa-regular fa-thumbs-up text-gray-600"; handleFeedback("dislike"); createDislikePopup(); } else { const popup = aiWrap.querySelector(".feedback-popup"); if (popup) popup.remove(); handleFeedback(null); }
+        };
+
+        // Append buttons to meta row
+        metaRow.appendChild(copyBtn); metaRow.appendChild(likeBtn); metaRow.appendChild(dislikeBtn);
+        aiWrap.appendChild(metaRow);
+
+        chatBox.appendChild(aiWrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Welcome message on page load
+    window.addEventListener("DOMContentLoaded", () => {
+        const chatBox = document.getElementById("chat-display");
+        const introContainer = document.createElement("div");
+        introContainer.id = "intro-message";
+        introContainer.className = "flex justify-center items-center h-full";
+
+        const introText = document.createElement("div");
+        introText.className = "text-center font-bold text-2xl text-[#2D51A1]";
+        introText.innerText = "Need to explore gender in Rwanda?";
+
+        introContainer.appendChild(introText);
+        chatBox.appendChild(introContainer);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/base.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+{% endblock %}
